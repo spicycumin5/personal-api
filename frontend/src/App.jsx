@@ -12,8 +12,25 @@ import CachingLab from "./components/labs/CachingLab";
 import ShardingLab from "./components/labs/ShardingLab";
 import HashRingLab from "./components/labs/HashRingLab";
 import CapLab from "./components/labs/CapLab";
+import PatternMap from "./components/patterns/PatternMap";
+import InterviewFlow from "./components/patterns/InterviewFlow";
+import TriggerDrill from "./components/patterns/TriggerDrill";
+import WorkedExamples from "./components/patterns/WorkedExamples";
+import BlocksInDepth from "./components/patterns/BlocksInDepth";
 
 const GROUPS = [
+  {
+    id: "patterns",
+    label: "Patterns",
+    solo: true, // no transaction log: these tabs make no API calls
+    tabs: [
+      { id: "map", label: "Pattern Map", Lab: PatternMap },
+      { id: "flow", label: "Interview Flow", Lab: InterviewFlow },
+      { id: "drill", label: "Trigger Drill", Lab: TriggerDrill },
+      { id: "examples", label: "Worked Examples", Lab: WorkedExamples },
+      { id: "blocks", label: "Building Blocks", Lab: BlocksInDepth },
+    ],
+  },
   {
     id: "desk",
     label: "Ticket Desk",
@@ -42,7 +59,15 @@ const GROUPS = [
 const groupOf = (tabId) => GROUPS.find((g) => g.tabs.some((t) => t.id === tabId));
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("venues");
+  const [activeTab, setActiveTab] = useState("map");
+  // Optional deep-link payload for the tab being opened, e.g. { pattern: "reads" }.
+  const [tabParams, setTabParams] = useState(null);
+
+  function goTo(tabId, params = null) {
+    setTabParams(params);
+    setActiveTab(tabId);
+    window.scrollTo({ top: 0 });
+  }
   const [venues, setVenues] = useState([]);
   const [shows, setShows] = useState([]);
   const [tickets, setTickets] = useState([]);
@@ -84,7 +109,7 @@ export default function App() {
             <button
               key={g.id}
               className={activeGroup.id === g.id ? "active" : ""}
-              onClick={() => setActiveTab(g.tabs[0].id)}
+              onClick={() => goTo(g.tabs[0].id)}
             >
               {g.label}
             </button>
@@ -92,14 +117,14 @@ export default function App() {
         </nav>
       </header>
 
-      <div className="layout">
+      <div className={`layout ${activeGroup.solo ? "solo" : ""}`}>
         <main className="counter">
           <nav className="tab-row">
             {activeGroup.tabs.map((tab) => (
               <button
                 key={tab.id}
                 className={activeTab === tab.id ? "active" : ""}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => goTo(tab.id)}
               >
                 {tab.label}
               </button>
@@ -115,10 +140,20 @@ export default function App() {
           {activeTab === "tickets" && (
             <TicketsSection tickets={tickets} setTickets={setTickets} shows={shows} runRequest={runRequest} />
           )}
-          {ActiveLab && <ActiveLab runRequest={runRequest} shows={shows} goTo={setActiveTab} />}
+          {ActiveLab && (
+            <ActiveLab
+              key={`${activeTab}:${JSON.stringify(tabParams)}`}
+              runRequest={runRequest}
+              shows={shows}
+              goTo={goTo}
+              params={tabParams}
+            />
+          )}
         </main>
 
-        <TransactionStub transactions={transactions} onClear={() => setTransactions([])} />
+        {!activeGroup.solo && (
+          <TransactionStub transactions={transactions} onClear={() => setTransactions([])} />
+        )}
       </div>
     </div>
   );
